@@ -5,9 +5,9 @@ Projeto de testes de performance implementado com **Grafana K6** (nativo, sem de
 ## Ambiente e Execução
 
 * **Alvo:** `ecommerce_performance_lab_api` executando localmente em `http://localhost:3000`.
-* **Comando de execução:**
+* **Comando de execução (gerando o relatório HTML do Web Dashboard):**
 
-    k6 run -e BASE_URL=http://localhost:3000 tests/testePerformance.js
+    set "K6_WEB_DASHBOARD=true" && set "K6_WEB_DASHBOARD_EXPORT=dashboard.html" && k6 run -e BASE_URL=http://localhost:3000 tests/testePerformance.js
 
 ## Mapeamento dos Conceitos Aplicados
 
@@ -28,20 +28,20 @@ Projeto de testes de performance implementado com **Grafana K6** (nativo, sem de
 ## Bônus: Endpoints com Lentidão e Erros Acima do Esperado (SLO > 400 ms)
 
 ### Como a carga atingiu os limiares da API
-O cenário aberto (`vitrine_modelo_aberto`) executa **35 iterações/s** com **3 requisições HTTP por iteração** (`GET /auth/me`, `GET /products` e `GET /search/products`), gerando **105 req/s** por si só, somadas às requisições do cenário fechado (até 15 VUs simultâneos). Na execução de referência (`41.2s`, `856` iterações concluídas, `3.259` requisições HTTP), essa vazão ativou os perfis de degradação da API (`> 10`, `> 30`, `> 60` e `> 100 req/s`), revelando **4 endpoints** fora do SLO de 400 ms ou com erros HTTP 503:
+O cenário aberto (`vitrine_modelo_aberto`) executa **35 iterações/s** com **3 requisições HTTP por iteração** (`GET /auth/me`, `GET /products` e `GET /search/products`), gerando **105 req/s** por si só, somadas às requisições do cenário fechado (até 15 VUs simultâneos). Na execução registrada no relatório `dashboard.html` (`857` iterações concluídas, `3.3k` requisições HTTP a uma média de `79.28 req/s`, atingindo picos acima de `115 req/s`), essa vazão ativou os perfis de degradação da API (`> 10`, `> 30`, `> 60` e `> 100 req/s`), revelando **4 endpoints** fora do SLO de 400 ms ou com erros HTTP 503:
 
 1. **`GET /products` (Lentidão Gradual)**:
    * **Problema observado:** Ao ultrapassar 60 req/s, o tempo de resposta sobe para ~800 ms (e chega a ~2500 ms acima de 100 req/s), violando o limite de 400 ms.
-   * **Resultado medido (`p(95)`):** `2517.12 ms` (`custom_duracao_listar_produtos` / `2.51s` na métrica HTTP).
+   * **Resultado medido (`p(95)`):** `2520 ms` / `2.52s` (`custom_duracao_listar_produtos` no `dashboard.html`).
 
 2. **`GET /search/products` (Lentidão Abrupta)**:
    * **Problema observado:** Acima de 60 req/s, a latência salta abruptamente de 50 ms para ~2000 ms, estourando o SLO de 400 ms.
-   * **Resultado medido (`p(95)`):** `2019.76 ms` (`custom_duracao_buscar_produtos` / `2.01s` na métrica HTTP).
+   * **Resultado medido (`p(95)`):** `2020 ms` / `2.02s` (`custom_duracao_buscar_produtos` no `dashboard.html`).
 
 3. **`POST /orders` (Falha Abrupta - HTTP 503)**:
    * **Problema observado:** Acima de 10 req/s, o endpoint passa a retornar erro **HTTP 503** (`Falha temporária ao processar a solicitação`) em aproximadamente 90% das tentativas.
-   * **Taxa de erro medida (`custom_taxa_erro_criar_pedido`):** `87.24%` (`301` falhas em `345` requisições, idêntico ao `http_req_failed{endpoint:post_criar_pedido}`).
+   * **Taxa de erro medida (`custom_taxa_erro_criar_pedido`):** `92.5%` (apenas `26` pedidos concluídos com sucesso em `custom_total_pedidos_criados`).
 
 4. **`GET /orders` (Falha Gradual - HTTP 503)**:
    * **Problema observado:** Acima de 30 req/s, passa a falhar progressivamente com **HTTP 503** (15% entre 31–60 req/s e 30% entre 61–100 req/s).
-   * **Taxa de erro medida (`custom_taxa_erro_listar_pedidos`):** `48.98%` (`169` falhas em `345` requisições, idêntico ao `http_req_failed{endpoint:get_listar_pedidos}`).
+   * **Taxa de erro medida (`custom_taxa_erro_listar_pedidos`):** `49.0%`.
