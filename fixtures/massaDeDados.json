@@ -1,0 +1,7 @@
+[
+  { "termo": "Notebook", "categoria": "Electronics", "produtoId": 1 },
+  { "termo": "Smartphone", "categoria": "Computers", "produtoId": 2 },
+  { "termo": "Headphone", "categoria": "Smartphones", "produtoId": 3 },
+  { "termo": "Keyboard", "categoria": "Gaming", "produtoId": 4 },
+  { "termo": "Monitor", "categoria": "Books", "produtoId": 5 }
+]
